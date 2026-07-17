@@ -1,0 +1,39 @@
+server:
+  port: 8081
+  # Lets Spring (and springdoc's URL generation) honor X-Forwarded-* headers from the Gateway,
+  # so Swagger UI/OpenAPI "servers" reflect the Gateway's /ge prefix instead of this container's
+  # own host:port, without baking that prefix into this service's own path mappings.
+  forward-headers-strategy: framework
+
+spring:
+  application:
+    name: game-engine-service
+  datasource:
+    url: jdbc:h2:mem:gamedb;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  threads:
+    virtual:
+      enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    com.lysachenko.engine: DEBUG

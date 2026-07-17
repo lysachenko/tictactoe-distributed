@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Distributed Tic Tac Toe</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Inter:wght@400;500;600&display=swap"
+        rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="app">
+  <header class="app-header">
+    <div class="header-eyebrow">GAME&nbsp;ENGINE&nbsp;&middot;&nbsp;GAME&nbsp;SESSION&nbsp;&middot;&nbsp;UI</div>
+    <h1 class="app-title">Distributed Tic&nbsp;Tac&nbsp;Toe</h1>
+    <p class="app-subtitle">Two microservices play each other. You just watch the wire.</p>
+  </header>
+
+  <main class="layout">
+    <section class="board-panel">
+      <div class="board-frame">
+        <div class="board" id="board">
+          <button class="cell" data-index="0" disabled></button>
+          <button class="cell" data-index="1" disabled></button>
+          <button class="cell" data-index="2" disabled></button>
+          <button class="cell" data-index="3" disabled></button>
+          <button class="cell" data-index="4" disabled></button>
+          <button class="cell" data-index="5" disabled></button>
+          <button class="cell" data-index="6" disabled></button>
+          <button class="cell" data-index="7" disabled></button>
+          <button class="cell" data-index="8" disabled></button>
+          <div class="win-line" id="win-line"></div>
+        </div>
+      </div>
+
+      <div class="status-row">
+        <span class="status-dot" id="status-dot"></span>
+        <span class="status-text" id="status-text">Idle</span>
+      </div>
+
+      <button class="start-button" id="start-button">Start Simulation</button>
+      <div class="error-banner" id="error-banner" hidden></div>
+    </section>
+
+    <aside class="log-panel">
+      <h2 class="log-heading">Move Log</h2>
+      <ol class="move-log" id="move-log">
+        <li class="move-log-empty">No moves yet. Press start.</li>
+      </ol>
+    </aside>
+  </main>
+
+  <footer class="app-footer">
+    <span>session id: <code id="session-id-label">&mdash;</code></span>
+  </footer>
+</div>
+
+<script th:inline="javascript">
+  const REALTIME_MODE = /*[[${realtimeMode}]]*/ 'none';
+  const SESSION_API_BASE = /*[[${sessionApiBasePath}]]*/ '/gs/api/v1/sessions';
+  const SESSION_WEBSOCKET_URL = /*[[${sessionWebsocketUrl}]]*/ '/gs/ws';
+</script>
+<!-- Only the websocket mode needs a client library: SockJS/STOMP. SSE uses the browser's native
+     EventSource, no script tag needed; "none" mode just polls, also no extra script. -->
+<script th:if="${realtimeMode == 'websocket'}" th:src="@{/webjars/sockjs-client/1.5.1/sockjs.min.js}"></script>
+<script th:if="${realtimeMode == 'websocket'}" th:src="@{/webjars/stomp-websocket/2.3.4/stomp.min.js}"></script>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: ui-service
+  thymeleaf:
+    cache: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+# Base URL the browser's JS should call. When accessed through the API
+# Gateway this stays relative; the gateway routes it onward to the Session Service's own
+# /api/v1/sessions mapping, stripping only the /gs routing prefix.
+ui:
+  session-api-base-path: /gs/api/v1/sessions
+  # Relative URL of the Session Service's STOMP endpoint, same origin as the page - the Gateway
+  # (reactive/Netty) proxies the WebSocket upgrade through its own dedicated ws:// route, stripping
+  # /gs the same way the REST API route does. Only used in "websocket" mode.
+  session-websocket-url: /gs/ws
+
+# Must be kept in sync with the same property on the Session Service: this only controls what
+# the browser attempts to connect to, it doesn't by itself make the Session Service push anything.
+feature:
+  realtime:
+    mode: none # none | websocket | sse
+
+logging:
+  level:
+    com.lysachenko.ui: DEBUG

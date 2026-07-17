@@ -1,0 +1,52 @@
+server:
+  port: 8082
+  # Lets Spring (and springdoc's URL generation) honor X-Forwarded-* headers from the Gateway,
+  # so Swagger UI/OpenAPI "servers" reflect the Gateway's /gs prefix instead of this container's
+  # own host:port, without baking that prefix into this service's own path mappings.
+  forward-headers-strategy: framework
+
+spring:
+  application:
+    name: game-session-service
+  datasource:
+    url: jdbc:h2:mem:sessiondb;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  threads:
+    virtual:
+      enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+
+game-engine:
+  base-url: http://localhost:8081
+
+game-session:
+  move-strategy: rule-based # random | rule-based
+  # Pause between simulated moves so the UI can actually show each step (polling or WebSocket
+  # push) instead of the whole game flashing to its final state at once.
+  move-delay-ms: 500
+
+feature:
+  realtime:
+    mode: none # none | websocket | sse
+
+logging:
+  level:
+    com.lysachenko.session: DEBUG

@@ -1,0 +1,69 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          # Trusting all callers (single-gateway, private Docker network) turns on X-Forwarded-*
+          # header propagation to the backend services, which honor them via
+          # server.forward-headers-strategy: framework to generate correct absolute URLs (notably
+          # Swagger UI's OpenAPI "servers" entry) pointing at the Gateway, not their own
+          # container-internal host:port.
+          trusted-proxies: ".*"
+          routes:
+            # UI service - serves the browser page and its static assets
+            - id: ui-service
+              uri: http://${UI_SERVICE_HOST:localhost}:${UI_SERVICE_PORT:8083}
+              predicates:
+                - Path=/,/index.html,/css/**,/js/**,/webjars/**,/favicon.ico
+
+            # Game Session Service - exposed under /gs/api/v1/sessions/** (business API) and
+            # /gs/swagger-ui.html, /gs/swagger-ui/**, /gs/v3/api-docs/** (its Swagger UI / OpenAPI
+            # spec, served at their default un-prefixed paths internally). The /gs segment is only a
+            # routing prefix and gets stripped either way.
+            - id: game-session-service
+              uri: http://${SESSION_SERVICE_HOST:localhost}:${SESSION_SERVICE_PORT:8082}
+              predicates:
+                - Path=/gs/api/v1/sessions/**,/gs/swagger-ui/**,/gs/swagger-ui.html,/gs/v3/api-docs/**
+              filters:
+                - StripPrefix=1
+
+            # Game Session Service's STOMP/WebSocket endpoint (feature.realtime.mode=websocket).
+            # SockJS negotiates over plain HTTP first (e.g. GET /ws/info) before ever actually
+            # upgrading to a WebSocket, so this route stays on http:// like the others - the
+            # Gateway's WebsocketRoutingFilter auto-detects a genuine Upgrade request and switches
+            # the outgoing scheme to ws:// only for those, handling plain HTTP sub-requests normally.
+            # This only works at all because the Gateway is reactive/Netty-based; the previous
+            # Servlet/MVC flavor couldn't proxy WebSocket upgrades, which is why the browser used to
+            # connect to game-session-service's own port directly instead.
+            - id: game-session-service-ws
+              uri: http://${SESSION_SERVICE_HOST:localhost}:${SESSION_SERVICE_PORT:8082}
+              predicates:
+                - Path=/gs/ws/**
+              filters:
+                - StripPrefix=1
+
+            # Game Engine Service - optionally exposed directly for debugging / manual testing;
+            # Session Service also talks to it internally over its own configured base-url,
+            # independent of this route. Same per-service-prefix-only stripping as above (/ge, not
+            # /ge/api/v1), also carrying its Swagger UI / OpenAPI spec the same way.
+            - id: game-engine-service
+              uri: http://${ENGINE_SERVICE_HOST:localhost}:${ENGINE_SERVICE_PORT:8081}
+              predicates:
+                - Path=/ge/api/v1/games/**,/ge/swagger-ui/**,/ge/swagger-ui.html,/ge/v3/api-docs/**
+              filters:
+                - StripPrefix=1
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+
+logging:
+  level:
+    com.lysachenko.gateway: DEBUG

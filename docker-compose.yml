@@ -1,0 +1,90 @@
+services:
+  game-engine-service:
+    build:
+      context: .
+      dockerfile: game-engine-service/Dockerfile
+    container_name: ${ENGINE_SERVICE_HOST}
+    ports:
+      - "${ENGINE_PORT}:${ENGINE_PORT}"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:${ENGINE_PORT}/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 20s
+    networks:
+      - tictactoe-net
+
+  game-session-service:
+    build:
+      context: .
+      dockerfile: game-session-service/Dockerfile
+    container_name: ${SESSION_SERVICE_HOST}
+    ports:
+      - "${SESSION_PORT}:${SESSION_PORT}"
+    environment:
+      GAME_ENGINE_BASE_URL: http://${ENGINE_SERVICE_HOST}:${ENGINE_PORT}
+      GAME_SESSION_MOVE_STRATEGY: ${GAME_SESSION_MOVE_STRATEGY}
+      FEATURE_REALTIME_MODE: ${FEATURE_REALTIME_MODE}
+    depends_on:
+      game-engine-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:${SESSION_PORT}/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 20s
+    networks:
+      - tictactoe-net
+
+  ui-service:
+    build:
+      context: .
+      dockerfile: ui-service/Dockerfile
+    container_name: ${UI_SERVICE_HOST}
+    ports:
+      - "${UI_PORT}:${UI_PORT}"
+    environment:
+      UI_SESSION_API_BASE_PATH: /gs/api/v1/sessions
+      FEATURE_REALTIME_MODE: ${FEATURE_REALTIME_MODE}
+      UI_SESSION_WEBSOCKET_URL: /gs/ws
+    depends_on:
+      game-session-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:${UI_PORT}/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 20s
+    networks:
+      - tictactoe-net
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    container_name: api-gateway
+    ports:
+      - "${GATEWAY_PORT}:${GATEWAY_PORT}"
+    environment:
+      UI_SERVICE_HOST: ${UI_SERVICE_HOST}
+      UI_SERVICE_PORT: ${UI_PORT}
+      SESSION_SERVICE_HOST: ${SESSION_SERVICE_HOST}
+      SESSION_SERVICE_PORT: ${SESSION_PORT}
+      ENGINE_SERVICE_HOST: ${ENGINE_SERVICE_HOST}
+      ENGINE_SERVICE_PORT: ${ENGINE_PORT}
+    depends_on:
+      ui-service:
+        condition: service_healthy
+      game-session-service:
+        condition: service_healthy
+      game-engine-service:
+        condition: service_healthy
+    networks:
+      - tictactoe-net
+
+networks:
+  tictactoe-net:
+    driver: bridge
